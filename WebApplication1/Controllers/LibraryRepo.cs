@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace WebApplication1.Controllers
 
@@ -14,6 +15,8 @@ namespace WebApplication1.Controllers
             _dbContext = dbContext;
         }
 
+        [Authorize(Roles = "Admin")]
+
         [HttpPost("AddItem")]
         public IActionResult AddItem(LibraryItem item)
         {
@@ -23,6 +26,7 @@ namespace WebApplication1.Controllers
             return Ok("Item added successfully.");
         }
 
+        [Authorize(Roles = "Admin")]
 
         [HttpPut("UpdateItem/{id}")]
         public IActionResult UpdateItem(int id, LibraryItem item)
@@ -45,6 +49,7 @@ namespace WebApplication1.Controllers
             return Ok("Item updated successfully.");
         }
 
+        [Authorize(Roles = "Admin")]
 
         [HttpDelete("DeleteItem/{id}")]
         public IActionResult RemoveItem(int id)

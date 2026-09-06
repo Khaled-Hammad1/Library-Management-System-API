@@ -18,13 +18,13 @@ namespace WebApplication1.Controllers
             _passwordHasher = passwordHasher;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("ListMember")]
         public ActionResult<IEnumerable<Member>> ListMember()
         {
                 return Ok(_dbContext.Members.ToList());
             
         }
-
         [Authorize(Roles = "Admin")]
         [HttpPost("AddMember")]
         public IActionResult AddMember(AddMemberDto dto)
@@ -95,6 +95,7 @@ namespace WebApplication1.Controllers
             return Ok("Member Deleted successfully.");
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("ShowBorrowingHistory/{memberId}")]
         public IActionResult ShowBorrowingHistory(int memberId)
         {

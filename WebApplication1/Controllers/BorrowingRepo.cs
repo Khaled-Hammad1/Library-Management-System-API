@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace WebApplication1.Controllers
 {
@@ -16,17 +18,13 @@ namespace WebApplication1.Controllers
             _dbContext = dbContext;
         }
 
-
-        [HttpPost("BorrowItem")]
-        public IActionResult BorrowItem(int memberId, int itemId, int durationDays)
+        [Authorize]
+        [HttpPost("BorrowItem/{itemId}/{durationDays}")]
+        public IActionResult BorrowItem(int itemId, int durationDays)
         {
-            var member = _dbContext.Members.Find(memberId);
+            var memberId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
-            if (member == null)
-            {
-                return NotFound("Member not found.");
-            }
-
+            //int itemid = int.Parse(itemId);
             var item = _dbContext.LibraryItems.Find(itemId);
 
             if (item == null)
@@ -70,7 +68,7 @@ namespace WebApplication1.Controllers
             });
         }
 
-
+        [Authorize]
         [HttpPut("ReturnItem/{borrowingId}")]
         public IActionResult ReturnItem(int borrowingId)
         {
@@ -115,7 +113,7 @@ namespace WebApplication1.Controllers
             });
         }
 
-
+        [Authorize(Roles = "Admin")]
         [HttpGet("ActiveBorrowings")]
         public IActionResult ShowActiveBorrowings()
         {
@@ -135,7 +133,7 @@ namespace WebApplication1.Controllers
             return Ok(borrowings);
         }
 
-
+        [Authorize(Roles = "Admin")]
         [HttpGet("ActiveBorrowings/{memberId}")]
         public IActionResult ShowActiveBorrowingsByID(int memberId)
         {
