@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace WebApplication1.Controllers
@@ -8,10 +10,12 @@ namespace WebApplication1.Controllers
     public class MemberRepo : ControllerBase
     {
         private readonly LibraryDbContext _dbContext;
+        private readonly IPasswordHasher<Member> _passwordHasher;
 
-        public MemberRepo(LibraryDbContext dbContext)
+        public MemberRepo(LibraryDbContext dbContext,IPasswordHasher<Member> passwordHasher)
         {
             _dbContext = dbContext;
+            _passwordHasher = passwordHasher;
         }
 
         [HttpGet("ListMember")]
@@ -21,19 +25,45 @@ namespace WebApplication1.Controllers
             
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("AddMember")]
-        public IActionResult AddMember(Member member)
+        public IActionResult AddMember(AddMemberDto dto)
         {
+            var exists = _dbContext.Members.Any(m => m.Email == dto.Email);
+
+            if (exists)
+            {
+                return BadRequest("Email already exists.");
+            }
+
+            if (dto.RoleOfMem != "Admin" && dto.RoleOfMem != "Member")
+            {
+                return BadRequest("Invalid role.");
+            }
+
+            var member = new Member
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                PhoneNumber = dto.PhoneNumber,
+                MembershipId = dto.MembershipId,
+                RoleOfMem = dto.RoleOfMem
+            };
+
+            member.PasswordHash =_passwordHasher.HashPassword(member,dto.Password);
+
             _dbContext.Members.Add(member);
+
             _dbContext.SaveChanges();
+
             return Ok("Member added successfully.");
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("UpdateMember/{id}")]
         public IActionResult UpdateMember(int id, Member member)
         {
-            var oldMember = _dbContext.Members
-                .FirstOrDefault(m => m.Id == id);
+            var oldMember = _dbContext.Members.FirstOrDefault(m => m.Id == id);
 
             if (oldMember == null)
             {
@@ -51,6 +81,7 @@ namespace WebApplication1.Controllers
             return Ok("Member updated successfully.");
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("DeleteMember/{id}")]
         public IActionResult DeleteMember(int id)
         {

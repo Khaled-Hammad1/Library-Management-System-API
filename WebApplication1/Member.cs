@@ -8,8 +8,9 @@
         public string PhoneNumber { get; set; }
         public string MembershipId { get; set; }
         public string RoleOfMem { get; set; }
+        public string PasswordHash { get; set; }
 
-
+        public Member() { }
         public Member(string name, string email, string phoneNumber, string membershipId, string roleOfMem)
         {
             Name = name;
@@ -18,5 +19,27 @@
             MembershipId = membershipId;
             RoleOfMem = roleOfMem;
         }
+    }
+
+    public class LoginDto
+    {
+        public string Email { get; set; }
+
+        public string Password { get; set; }
+    }
+
+    public class AddMemberDto
+    {
+        public string Name { get; set; }
+
+        public string Email { get; set; }
+
+        public string PhoneNumber { get; set; }
+
+        public string MembershipId { get; set; }
+
+        public string Password { get; set; }
+
+        public string RoleOfMem { get; set; }
     }
 }
