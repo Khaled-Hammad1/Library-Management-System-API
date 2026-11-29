@@ -25,7 +25,7 @@ namespace WebApplication1.Controllers
                 return Ok(_dbContext.Members.ToList());
             
         }
-        [Authorize(Roles = "Admin")]
+        //[Authorize(Roles = "Admin")]
         [HttpPost("AddMember")]
         public IActionResult AddMember(AddMemberDto dto)
         {
@@ -61,7 +61,7 @@ namespace WebApplication1.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("UpdateMember/{id}")]
-        public IActionResult UpdateMember(int id, Member member)
+        public IActionResult UpdateMember(int id, UpdateMemberDto member)
         {
             var oldMember = _dbContext.Members.FirstOrDefault(m => m.Id == id);
 
@@ -90,12 +90,20 @@ namespace WebApplication1.Controllers
             {
                 return NotFound("Member not found.");
             }
+            bool check = _dbContext.Borrowings.Any(b => b.MemberId == id);
+            if (check)
+            {
+                return Conflict(new
+                {
+                   messege = "This Member cannot be deleted because he has existing borrowing records."
+                });
+            }
             _dbContext.Members.Remove(mem);
             _dbContext.SaveChanges();
             return Ok("Member Deleted successfully.");
         }
 
-        [Authorize(Roles = "Admin")]
+        //[Authorize(Roles = "Admin")]
         [HttpGet("ShowBorrowingHistory/{memberId}")]
         public IActionResult ShowBorrowingHistory(int memberId)
         {

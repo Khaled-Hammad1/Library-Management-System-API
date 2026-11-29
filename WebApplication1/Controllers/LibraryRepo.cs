@@ -42,7 +42,12 @@ namespace WebApplication1.Controllers
             oldItem.AuthorPublisher = item.AuthorPublisher;
             oldItem.YearOfPublication = item.YearOfPublication;
             oldItem.IsAvailable = item.IsAvailable;
-            oldItem.ItemType = item.ItemType;
+            oldItem.Region = item.Region;
+            oldItem.PublicationDate = item.PublicationDate;
+            oldItem.ISBN = item.ISBN;
+            oldItem.NumberOfPages = item.NumberOfPages;
+            oldItem.IssueNumber = item.IssueNumber;
+            oldItem.Category = item.Category;
 
             _dbContext.SaveChanges();
 
@@ -50,7 +55,6 @@ namespace WebApplication1.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-
         [HttpDelete("DeleteItem/{id}")]
         public IActionResult RemoveItem(int id)
         {
@@ -61,12 +65,29 @@ namespace WebApplication1.Controllers
                 return NotFound("Item not found.");
             }
 
+            bool borrowed = _dbContext.Borrowings.Any(b => b.ItemId == id);
+
+            if (borrowed)
+            {
+                return Conflict(new
+                {
+                    message = "This item cannot be deleted because it has existing borrowing records."
+                });
+            }
+
             _dbContext.LibraryItems.Remove(item);
             _dbContext.SaveChanges();
 
             return Ok("Item deleted successfully.");
         }
 
+        //[Authorize(Roles = "Admin")]
+        [HttpGet("ListItems")]
+        public IActionResult ListItems()
+        {
+            var items = _dbContext.LibraryItems.ToList();
+            return Ok(items);
+        }
 
         [HttpGet("AvailableItems")]
         public IActionResult ListAvailableItems()

@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -26,7 +29,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost("Login")]
-        public IActionResult Login(LoginDto dto)
+        public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
             var member = _dbContext.Members.FirstOrDefault(m => m.Email == dto.Email);
 
@@ -35,42 +38,102 @@ namespace WebApplication1.Controllers
                 return Unauthorized("Invalid email or password.");
             }
 
-            var result = _passwordHasher.VerifyHashedPassword(member,member.PasswordHash,dto.Password);
+            var result = _passwordHasher.VerifyHashedPassword(
+                member, member.PasswordHash, dto.Password);
 
             if (result == PasswordVerificationResult.Failed)
             {
                 return Unauthorized("Invalid email or password.");
             }
 
-            var claims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, member.Id.ToString()),
+            var claims = CreateClaims(member);
 
-        new Claim(ClaimTypes.Name, member.Name),
+            // Store a protected, persistent authentication ticket in an HttpOnly cookie.
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
 
-        new Claim(ClaimTypes.Email, member.Email),
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                principal,
+                new AuthenticationProperties
+                {
+                    IsPersistent = true,
+                    ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
+                });
 
-        new Claim(ClaimTypes.Role, member.RoleOfMem)
-    };
+            // Keep the existing JWT response so current React/API calls still work.
+            Response.Headers["Cache-Control"] = "no-store";
+            return Ok(new
+            {
+                Token = CreateJwt(claims),
+                Role = member.RoleOfMem,
+                Id = member.Id
+            });
+        }
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
+        // Called by React on startup/refresh to restore its in-memory JWT.
+        // The default authentication scheme is still JWT, so specify Cookie here.
+        [HttpPost("RestoreSession")]
+        [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+        public async Task<IActionResult> RestoreSession()
+        {
+            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            var credentials = new SigningCredentials(key,SecurityAlgorithms.HmacSha256);
+            if (!int.TryParse(idClaim, out var memberId))
+            {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Unauthorized();
+            }
+
+            // Recheck the account so deleted accounts cannot restore a session.
+            var member = _dbContext.Members.FirstOrDefault(m => m.Id == memberId);
+            if (member == null)
+            {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Unauthorized();
+            }
+
+            Response.Headers["Cache-Control"] = "no-store";
+            return Ok(new
+            {
+                Token = CreateJwt(CreateClaims(member)),
+                Role = member.RoleOfMem,
+                Id = member.Id
+            });
+        }
+
+        [HttpPost("Logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Ok(new { Message = "Logged out successfully." });
+        }
+
+        private static List<Claim> CreateClaims(Member member)
+        {
+            return new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, member.Id.ToString()),
+                new Claim(ClaimTypes.Name, member.Name),
+                new Claim(ClaimTypes.Email, member.Email),
+                new Claim(ClaimTypes.Role, member.RoleOfMem)
+            };
+        }
+
+        private string CreateJwt(IEnumerable<Claim> claims)
+        {
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
+
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
                 expires: DateTime.UtcNow.AddHours(2),
-                signingCredentials: credentials
-            );
+                signingCredentials: credentials);
 
-            string tokenString =new JwtSecurityTokenHandler().WriteToken(token);
-
-            return Ok(new
-            {
-                Token = tokenString
-            });
+            return new JwtSecurityTokenHandler().WriteToken(token);
         }
-    }   
+    }
 }

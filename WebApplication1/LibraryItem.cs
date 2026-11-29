@@ -25,6 +25,7 @@
         public DateTime? PublicationDate { get; set; }
 
         public string? Region { get; set; }
+        public string? ImageUrl { get; set; }
 
         public LibraryItem()
         {
@@ -41,7 +42,9 @@
             int? issueNumber,
             string? category,
             DateTime? publicationDate,
-            string? region)
+            string? region,
+            string? imageUrl
+            )
         {
             Title = title;
             AuthorPublisher = authorPublisher;
@@ -54,6 +57,7 @@
             Category = category;
             PublicationDate = publicationDate;
             Region = region;
+            ImageUrl = imageUrl;
         }
     }
 }

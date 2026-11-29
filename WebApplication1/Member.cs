@@ -42,4 +42,17 @@
 
         public string RoleOfMem { get; set; }
     }
+
+    public class UpdateMemberDto
+    {
+        public string Name { get; set; }
+
+        public string Email { get; set; }
+
+        public string PhoneNumber { get; set; }
+
+        public string MembershipId { get; set; }
+
+        public string RoleOfMem { get; set; }
+    }
 }

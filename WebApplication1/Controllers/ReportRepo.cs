@@ -43,7 +43,7 @@ namespace WebApplication1.Controllers
 
             int maxBorrowCount = result[0].BorrowCount;
 
-            var mostBorrowed = result.Where(x => x.BorrowCount == maxBorrowCount).ToList();
+            var mostBorrowed = result.FirstOrDefault(x => x.BorrowCount == maxBorrowCount);
             return Ok(mostBorrowed);
         }
 
@@ -87,7 +87,7 @@ namespace WebApplication1.Controllers
 
             int maxBorrowCount = result[0].BorrowCount;
 
-            var members = result.Where(x => x.BorrowCount == maxBorrowCount).ToList();
+            var members = result.Find(x => x.BorrowCount == maxBorrowCount);
 
             return Ok(members);
         }

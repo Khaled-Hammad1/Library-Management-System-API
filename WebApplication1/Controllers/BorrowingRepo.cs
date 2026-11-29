@@ -18,7 +18,7 @@ namespace WebApplication1.Controllers
             _dbContext = dbContext;
         }
 
-        [Authorize]
+        [Authorize(Roles = "Member")]
         [HttpPost("BorrowItem/{itemId}/{durationDays}")]
         public IActionResult BorrowItem(int itemId, int durationDays)
         {
@@ -68,7 +68,7 @@ namespace WebApplication1.Controllers
             });
         }
 
-        [Authorize]
+        [Authorize(Roles = "Member")]
         [HttpPut("ReturnItem/{borrowingId}")]
         public IActionResult ReturnItem(int borrowingId)
         {
@@ -114,10 +114,10 @@ namespace WebApplication1.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-        [HttpGet("ActiveBorrowings")]
+        [HttpGet("AllBorrowings")]
         public IActionResult ShowActiveBorrowings()
         {
-            var borrowings = _dbContext.Borrowings.Include(b => b.Member).Include(b => b.LibraryItem).Where(b => b.ReturnDate == null)
+            var borrowings = _dbContext.Borrowings.Include(b => b.Member).Include(b => b.LibraryItem)
                 .Select(b => new
                 {
                     BorrowingId = b.Id,
@@ -126,14 +126,15 @@ namespace WebApplication1.Controllers
                     ItemId = b.ItemId,
                     ItemTitle = b.LibraryItem.Title,
                     BorrowDate = b.BorrowDate,
-                    DueDate = b.DueDate
+                    DueDate = b.DueDate,
+                    ReturnDate = b.ReturnDate
                 })
                 .ToList();
 
             return Ok(borrowings);
         }
 
-        [Authorize(Roles = "Admin")]
+        //[Authorize(Roles = "Admin")]
         [HttpGet("ActiveBorrowings/{memberId}")]
         public IActionResult ShowActiveBorrowingsByID(int memberId)
         {
