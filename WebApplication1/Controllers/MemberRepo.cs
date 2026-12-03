@@ -25,7 +25,7 @@ namespace WebApplication1.Controllers
                 return Ok(_dbContext.Members.ToList());
             
         }
-        //[Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin")]
         [HttpPost("AddMember")]
         public IActionResult AddMember(AddMemberDto dto)
         {
@@ -46,7 +46,7 @@ namespace WebApplication1.Controllers
                 Name = dto.Name,
                 Email = dto.Email,
                 PhoneNumber = dto.PhoneNumber,
-                MembershipId = dto.MembershipId,
+                MembershipId = "LIB-" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpper(),
                 RoleOfMem = dto.RoleOfMem
             };
 
@@ -58,6 +58,8 @@ namespace WebApplication1.Controllers
 
             return Ok("Member added successfully.");
         }
+
+       
 
         [Authorize(Roles = "Admin")]
         [HttpPut("UpdateMember/{id}")]

@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 
 namespace WebApplication1.Controllers
 {
@@ -27,6 +28,41 @@ namespace WebApplication1.Controllers
             _passwordHasher = passwordHasher;
             _configuration = configuration;
         }
+
+        [AllowAnonymous]
+        [HttpPost("Register")]
+        public async Task<IActionResult> Register(RegisterDto dto)
+        {
+            var exists = await _dbContext.Members.AnyAsync(m => m.Email == dto.Email);
+
+            if (exists)
+            {
+                return Conflict("Email already exists.");
+            }
+
+            var member = new Member
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                PhoneNumber = dto.PhoneNumber,
+
+                MembershipId = "LIB-" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpper(),
+
+                RoleOfMem = "Member"
+            };
+
+            member.PasswordHash = _passwordHasher.HashPassword(
+                member,
+                dto.Password
+            );
+
+            _dbContext.Members.Add(member);
+
+            await _dbContext.SaveChangesAsync();
+
+            return Ok("Account created successfully.");
+        }
+        
 
         [HttpPost("Login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)

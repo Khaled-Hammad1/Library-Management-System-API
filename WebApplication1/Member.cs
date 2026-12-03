@@ -1,4 +1,6 @@
-﻿namespace WebApplication1
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace WebApplication1
 {
     public class Member
     {
@@ -30,16 +32,19 @@
 
     public class AddMemberDto
     {
+        [Required]
         public string Name { get; set; }
-
+        [Required]
         public string Email { get; set; }
 
+
+        [RegularExpression(@"^[0-9]{10}$")]
         public string PhoneNumber { get; set; }
 
-        public string MembershipId { get; set; }
-
+        [Required]
+        [MinLength(8)]
         public string Password { get; set; }
-
+        [Required]
         public string RoleOfMem { get; set; }
     }
 
@@ -54,5 +59,23 @@
         public string MembershipId { get; set; }
 
         public string RoleOfMem { get; set; }
+    }
+
+    public class RegisterDto
+    {
+        [Required]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [RegularExpression(@"^[0-9]{10}$")]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        [Required]
+        [MinLength(8)]
+        public string Password { get; set; } = string.Empty;
     }
 }
