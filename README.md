@@ -1,356 +1,301 @@
-# 📚 Library Management System API
+# Library Management System API
 
-A RESTful Library Management System built with **ASP.NET Core Web API**, **Entity Framework Core**, and **SQL Server**.
+A RESTful backend for managing library resources, members, borrowing transactions, and reporting. Built with ASP.NET Core Web API, Entity Framework Core, and SQL Server, the application provides endpoints for a React frontend and supports JWT-based authentication with cookie-based session restoration.
 
-The system provides APIs for managing library items, members, borrowing and returning items, as well as generating useful reports and analytics.
+![.NET](https://img.shields.io/badge/.NET-10-512BD4) ![C%23](https://img.shields.io/badge/C%23-Backend-239120) ![Database](https://img.shields.io/badge/Database-SQL%20Server-CC2927) ![API](https://img.shields.io/badge/API-REST-0078D4)
 
----
+## Features
 
-## 🚀 Technologies Used
+- **Authentication:** registration, login, logout, JWT issuance, password hashing, and cookie-based session restoration.
+- **Library catalog:** manage books, magazines, and newspapers; search by title, author, or publication year; filter by item type and availability.
+- **Member management:** create, update, delete, and look up members, with automatically generated membership IDs on creation.
+- **Borrowing and returns:** check availability, calculate due dates, update item availability, and calculate overdue fines.
+- **Reports:** borrowing statistics, popular items, member activity, and recorded fines over time.
+- **API documentation:** interactive Swagger UI in the development environment.
 
-- C#
-- .NET 10
-- ASP.NET Core Web API
-- Entity Framework Core
-- SQL Server
-- LINQ
-- Dependency Injection
-- Swagger / OpenAPI
+## Technology Stack
 
----
+| Technology | Purpose |
+| --- | --- |
+| C# / .NET 10 | Application development |
+| ASP.NET Core Web API | REST endpoints and middleware |
+| Entity Framework Core 10 | ORM and database access |
+| SQL Server | Relational database |
+| LINQ | Queries and report aggregation |
+| JWT Bearer / Cookie Authentication | Identity and session handling |
+| ASP.NET Core PasswordHasher | Password hashing and verification |
+| Dependency Injection | Dependency management |
+| Swagger / OpenAPI | API documentation |
 
-## ✨ Features
+## Architecture
 
-### 📚 Library Item Management
+The current implementation uses a controller-based architecture with direct EF Core access through an injected `LibraryDbContext`. Controllers contain request handling and business logic; there is no separate service or repository abstraction.
 
-The API supports managing different types of library items such as:
+```mermaid
+flowchart TD
+    A[React Client / API Consumer] --> B[ASP.NET Core Middleware]
+    B --> C[API Controllers]
+    C --> D[LibraryDbContext]
+    D --> E[Entity Framework Core]
+    E --> F[(SQL Server)]
+```
 
-- Books
-- Magazines
-- Newspapers
-
-Each item can contain information such as:
-
-- Title
-- Author / Publisher
-- Year of Publication
-- Availability
-- Item Type
-- ISBN
-- Number of Pages
-- Issue Number
-- Category
-- Publication Date
-- Region
-
-Available operations:
-
-- Add a new library item
-- Update an existing item
-- Delete an item
-- List available items
-- Search items by title
-- Search items by author/publisher
-- Search items by publication year
-- Filter items by type
-
----
-
-### 👤 Member Management
-
-Members contain:
-
-- Name
-- Email
-- Phone Number
-- Membership ID
-- Role (`Member` or `Admin`)
-
-Available operations:
-
-- Add a member
-- Update a member
-- Delete a member
-- List all members
-- Find a member by email
-- View borrowing history for a specific member
-
----
-
-### 🔄 Borrowing & Returning
-
-Members can borrow available library items for a specified duration.
-
-When an item is borrowed:
-
-1. The member is validated.
-2. The library item is validated.
-3. Item availability is checked.
-4. Borrow date is automatically recorded.
-5. Due date is calculated automatically.
-6. The borrowing record is stored.
-7. The item becomes unavailable.
-
-When an item is returned:
-
-1. The borrowing record is located.
-2. Return date is recorded.
-3. Late days are calculated.
-4. A fine is calculated if necessary.
-5. The item becomes available again.
-
-The current overdue fine is:
+## Project Structure
 
 ```text
-5.00 per late day
-```
-
----
-
-## 📊 Reports & Analytics
-
-The API provides several reporting endpoints:
-
-- Most borrowed item
-- Members with the highest number of borrowings
-- Top 5 popular items
-- Total fines collected
-- Number of borrowed items per type
-- Fines collected over time
-
----
-
-# 🔗 API Endpoints
-
-## Library Items
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/LibraryRepo/AddItem` | Add a new library item |
-| PUT | `/api/LibraryRepo/UpdateItem/{id}` | Update an existing item |
-| DELETE | `/api/LibraryRepo/DeleteItem/{id}` | Delete an item |
-| GET | `/api/LibraryRepo/AvailableItems` | Get all available items |
-| GET | `/api/LibraryRepo/SearchByYear/{year}` | Search items by publication year |
-| GET | `/api/LibraryRepo/SearchByTitle?search=value` | Search items by title |
-| GET | `/api/LibraryRepo/SearchByAuthor?search=value` | Search items by author/publisher |
-| GET | `/api/LibraryRepo/FilterByType/{type}` | Filter items by type |
-
----
-
-## Members
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/MemberRepo/ListMember` | Get all members |
-| POST | `/api/MemberRepo/AddMember` | Add a new member |
-| PUT | `/api/MemberRepo/UpdateMember/{id}` | Update a member |
-| DELETE | `/api/MemberRepo/DeleteMember/{id}` | Delete a member |
-| GET | `/api/MemberRepo/ShowBorrowingHistory/{memberId}` | Get borrowing history for a member |
-| GET | `/api/MemberRepo/GetMemberByEmail/{email}` | Find a member by email |
-
----
-
-## Borrowings
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/BorrowingRepo/BorrowItem` | Borrow an item |
-| PUT | `/api/BorrowingRepo/ReturnItem/{borrowingId}` | Return a borrowed item |
-| GET | `/api/BorrowingRepo/ActiveBorrowings` | Get all active borrowings |
-| GET | `/api/BorrowingRepo/ActiveBorrowings/{memberId}` | Get active borrowings for a member |
-
-Example borrow request:
-
-```text
-POST /api/BorrowingRepo/BorrowItem?memberId=1&itemId=3&durationDays=14
-```
-
----
-
-## Reports
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/ReportRepo/MostBorrowedItem` | Get the most borrowed item |
-| GET | `/api/ReportRepo/TotalFines` | Get total collected fines |
-| GET | `/api/ReportRepo/MembersWithMostBorrowings` | Get members with the most borrowings |
-| GET | `/api/ReportRepo/PopularItems` | Get top 5 popular items |
-| GET | `/api/ReportRepo/BorrowedItemsPerType` | Get borrowed item count grouped by type |
-| GET | `/api/ReportRepo/FinesOverTime` | Get fines grouped by return date |
-
----
-
-# 🗄️ Database
-
-The project uses **SQL Server** with three main tables:
-
-### Members
-
-Stores library member information.
-
-```text
-Members
-├── Id
-├── Name
-├── Email
-├── PhoneNumber
-├── MembershipId
-└── RoleOfMem
-```
-
-### LibraryItems
-
-Stores books, magazines, and newspapers.
-
-```text
-LibraryItems
-├── Id
-├── ItemType
-├── Title
-├── AuthorPublisher
-├── YearOfPublication
-├── IsAvailable
-├── ISBN
-├── NumberOfPages
-├── IssueNumber
-├── Category
-├── PublicationDate
-└── Region
-```
-
-### Borrowings
-
-Stores borrowing transactions.
-
-```text
-Borrowings
-├── Id
-├── MemberId
-├── ItemId
-├── BorrowDate
-├── DueDate
-├── ReturnDate
-└── Fine
-```
-
-Relationships:
-
-```text
-Members
-   │
-   │ 1
-   │
-   └──────────< Borrowings >──────────┐
-                                      │
-                                      │ 1
-                                LibraryItems
-```
-
-A member can have multiple borrowing records, and a library item can appear in multiple borrowing records over time.
-
----
-
-# ⚙️ Getting Started
-
-## 1. Clone the repository
-
-```bash
-git clone <your-repository-url>
-```
-
-Then navigate to the project:
-
-```bash
-cd Library-Management-System-API
-```
-
----
-
-## 2. Configure SQL Server
-
-The project currently uses SQL Server LocalDB:
-
-```text
-Data Source=(localdb)\ProjectModels
-Initial Catalog=project1
-Integrated Security=True
-TrustServerCertificate=True
-```
-
-Make sure the SQL Server instance exists, or update the connection string according to your environment.
-
----
-
-## 3. Create the database
-
-Create a database named:
-
-```sql
-project1
-```
-
-Then execute the included:
-
-```text
-Create table.sql
-```
-
-script to create the required tables and relationships.
-
----
-
-## 4. Restore dependencies
-
-```bash
-dotnet restore
-```
-
----
-
-## 5. Run the API
-
-```bash
-dotnet run
-```
-
----
-
-## 6. Open Swagger
-
-When the application is running in Development mode, Swagger can be used to explore and test the API.
-
-Open:
-
-```text
-https://localhost:<port>/swagger
-```
-
-Swagger provides an interactive interface for testing all available API endpoints.
-
----
-
-# 📁 Project Structure
-
-```text
-Library-Management-System-API
-│
+Library-Management-System-API/
 ├── Create table.sql
-│
+├── README.md
 ├── WebApplication1.slnx
-│
-└── WebApplication1
-    │
-    ├── Controllers
+└── WebApplication1/
+    ├── Controllers/
+    │   ├── AuthController.cs
     │   ├── BorrowingRepo.cs
     │   ├── LibraryRepo.cs
     │   ├── MemberRepo.cs
     │   └── ReportRepo.cs
-    │
+    ├── Properties/
+    │   └── launchSettings.json
+    ├── wwwroot/images/
     ├── Borrowing.cs
-    ├── LibraryItems.cs
+    ├── LibraryItem.cs
     ├── Member.cs
     ├── Data.cs
     ├── Program.cs
+    ├── appsettings.json
     └── WebApplication1.csproj
 ```
+
+## Database Design
+
+```mermaid
+erDiagram
+    Members ||--o{ Borrowings : makes
+    LibraryItems ||--o{ Borrowings : appears_in
+    Members {
+        int Id PK
+        string Name
+        string Email
+        string PhoneNumber
+        string MembershipId UK
+        string RoleOfMem
+        string PasswordHash
+    }
+    LibraryItems {
+        int Id PK
+        string Title
+        string ItemType
+        string AuthorPublisher
+        int YearOfPublication
+        bool IsAvailable
+        string ISBN
+        int NumberOfPages
+        int IssueNumber
+        string Category
+        datetime PublicationDate
+        string Region
+        string ImageUrl
+    }
+    Borrowings {
+        int Id PK
+        int MemberId FK
+        int ItemId FK
+        datetime BorrowDate
+        datetime DueDate
+        datetime ReturnDate
+        decimal Fine
+    }
+```
+
+The diagram reflects the current C# models. The included SQL script requires the schema updates described below.
+
+## Getting Started
+
+### Prerequisites
+
+- .NET 10 SDK
+- SQL Server (including LocalDB on Windows, if preferred)
+- SQL Server Management Studio or another SQL client
+- Git (if cloning the repository)
+
+### 1. Open the project
+
+Clone the repository using its GitHub clone URL, or extract the source archive. Open a terminal in the repository root.
+
+### 2. Prepare the database
+
+Create a database named `project1`, then execute `Create table.sql` against your SQL Server instance.
+
+**Important:** the included SQL script predates the current models. For a fresh, empty database, execute the following additional statements after the script:
+
+```sql
+USE project1;
+ALTER TABLE Members ADD PasswordHash NVARCHAR(512) NOT NULL;
+ALTER TABLE LibraryItems ADD ImageUrl NVARCHAR(2048) NULL;
+```
+
+For an existing database with members, plan a password-hash migration or account reset instead of applying the first statement directly.
+
+### 3. Configure the application
+
+Use .NET User Secrets for local development. Run these commands from the repository root (PowerShell example):
+
+```powershell
+$project = "WebApplication1/WebApplication1.csproj"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" 'Server=(localdb)\MSSQLLocalDB;Database=project1;Integrated Security=True;TrustServerCertificate=True' --project $project
+dotnet user-secrets set "Jwt:Issuer" "LibraryAPI" --project $project
+dotnet user-secrets set "Jwt:Audience" "LibraryFrontend" --project $project
+$key = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+dotnet user-secrets set "Jwt:Key" $key --project $project
+```
+
+Adjust the connection string for your SQL Server instance. Never commit real credentials or JWT signing keys. The development certificate can be trusted using `dotnet dev-certs https --trust`.
+
+### 4. Restore and run
+
+```bash
+dotnet restore WebApplication1/WebApplication1.csproj
+dotnet run --project WebApplication1/WebApplication1.csproj --launch-profile https
+```
+
+Swagger UI: <https://localhost:7000/swagger>
+
+The development launch profile also listens on `http://localhost:5121`. CORS allows the React development origin `http://localhost:5173`. The frontend source is not included in this backend repository.
+
+## Authentication and Authorization
+
+The API supports two roles: `Admin` and `Member`. Public registration creates a `Member` account. Administrative accounts must be provisioned through a trusted process; the repository does not include an initial administrator seed.
+
+Login verifies the password hash, returns a JWT valid for two hours, and creates a persistent authentication cookie with a seven-day expiration and sliding renewal. `RestoreSession` uses the cookie to issue a fresh JWT after rechecking the account. Protected API endpoints use JWT Bearer authentication by default.
+
+```http
+Authorization: Bearer <access-token>
+```
+
+Logout clears the authentication cookie; it does not revoke previously issued JWTs.
+
+## API Reference
+
+All routes use the `/api` prefix. Access labels describe the authorization attributes in the current source, not a recommended production policy.
+
+### Authentication — `/api/Auth`
+
+| Method | Route | Access |
+| --- | --- | --- |
+| POST | `/Register` | Public |
+| POST | `/Login` | Public |
+| POST | `/RestoreSession` | Cookie |
+| POST | `/Logout` | Public |
+
+### Library Items — `/api/LibraryRepo`
+
+| Method | Route | Access |
+| --- | --- | --- |
+| POST | `/AddItem` | Admin |
+| PUT | `/UpdateItem/{id}` | Admin |
+| DELETE | `/DeleteItem/{id}` | Admin |
+| GET | `/ListItems` | Public |
+| GET | `/AvailableItems` | Public |
+| GET | `/SearchByYear/{year}` | Public |
+| GET | `/SearchByTitle?search=value` | Public |
+| GET | `/SearchByAuthor?search=value` | Public |
+| GET | `/FilterByType/{type}` | Public |
+
+### Members — `/api/MemberRepo`
+
+| Method | Route | Access |
+| --- | --- | --- |
+| GET | `/ListMember` | Admin |
+| POST | `/AddMember` | Admin |
+| PUT | `/UpdateMember/{id}` | Admin |
+| DELETE | `/DeleteMember/{id}` | Admin |
+| GET | `/ShowBorrowingHistory/{memberId}` | Public |
+| GET | `/GetMemberByEmail/{email}` | Public |
+
+### Borrowings — `/api/BorrowingRepo`
+
+| Method | Route | Access |
+| --- | --- | --- |
+| POST | `/BorrowItem/{itemId}/{durationDays}` | Member |
+| PUT | `/ReturnItem/{borrowingId}` | Member |
+| GET | `/AllBorrowings` | Admin |
+| GET | `/ActiveBorrowings/{memberId}` | Public |
+
+### Reports — `/api/ReportRepo`
+
+All reporting endpoints require the `Admin` role.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/MostBorrowedItem` | Most frequently borrowed item |
+| GET | `/TotalFines` | Sum of recorded fines |
+| GET | `/MembersWithMostBorrowings` | A member with the highest borrowing count |
+| GET | `/PopularItems` | Top five borrowed items |
+| GET | `/BorrowedItemsPerType` | Borrowing counts by item type |
+| GET | `/FinesOverTime` | Recorded fines grouped by return date |
+
+## Example Requests
+
+Register a member:
+
+```http
+POST /api/Auth/Register
+Content-Type: application/json
+
+{
+  "name": "Example Member",
+  "email": "member@example.com",
+  "phoneNumber": "0591234567",
+  "password": "ExamplePassword123!"
+}
+```
+
+Login:
+
+```http
+POST /api/Auth/Login
+Content-Type: application/json
+
+{
+  "email": "member@example.com",
+  "password": "ExamplePassword123!"
+}
+```
+
+Borrow item 3 for 14 days (using a Member JWT):
+
+```http
+POST /api/BorrowingRepo/BorrowItem/3/14
+Authorization: Bearer <access-token>
+```
+
+Return borrowing record 1:
+
+```http
+PUT /api/BorrowingRepo/ReturnItem/1
+Authorization: Bearer <access-token>
+```
+
+## Business Rules
+
+- An unavailable item cannot be borrowed, and borrowing duration must be positive.
+- The borrowing member ID is obtained from the authenticated user's claims.
+- The due date is calculated from the borrowing date and requested duration.
+- Borrowing marks an item unavailable; returning marks it available again.
+- An already returned borrowing cannot be returned twice.
+- Overdue fines are calculated as `max(0, late calendar days) × 5.00`.
+- Members with existing borrowing records cannot be deleted.
+- Reports summarize recorded fines, not verified payments; payment processing is not implemented.
+
+## Known Limitations and Planned Improvements
+
+This repository is a development project and requires further hardening before production deployment.
+
+- Synchronize the database creation script with the current models and introduce EF Core migrations.
+- Enable `HttpOnly` on the authentication cookie (currently disabled in `Program.cs`) and review CSRF protection.
+- Protect member lookup and borrowing-history endpoints; enforce ownership checks when returning items.
+- Use response DTOs to prevent password hashes and other sensitive member fields from being serialized.
+- Add concurrency protection to prevent simultaneous borrowing of the same item.
+- Strengthen database constraints, input validation, centralized error handling, and automated tests.
+- Separate business logic into application services as the project grows.
 
